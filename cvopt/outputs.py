@@ -49,9 +49,13 @@ def changes_txt(plan, pages):
     if plan["not_changed"]:
         out.append("NOT CHANGED")
         for item in plan["not_changed"]:
-            note = item["note"] if isinstance(item, dict) else str(item)
+            if isinstance(item, dict):
+                label = item.get("item", "").strip()
+                note = f"{label}: {item['note']}" if label else item["note"]
+            else:
+                note = str(item)
             out += textwrap.wrap(note, WRAP, initial_indent="    ",
-                                 subsequent_indent="    ")
+                                 subsequent_indent="      ")
         out.append("")
 
     count = len(plan["edits"]) + len(plan["moves"])
