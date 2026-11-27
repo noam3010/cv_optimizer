@@ -1,12 +1,16 @@
 # Personal data. Never committed - this repo is meant to go public.
-# Your real CV, photo, phone number and email live here.
+# The real CV, photo, phone number and email live here.
 private/
 
-# Per-application output: which companies you applied to, and when.
+# Per-application output: which companies were applied to, and when.
 applications/
+
+# Edit plans and the intermediate .docx on the way to each PDF.
+work/
 
 # LibreOffice lock files, created while a document is open
 .~lock.*#
 
-# Intermediate .docx produced on the way to each application PDF
-work/
+.venv/
+__pycache__/
+*.pyc

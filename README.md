@@ -1,0 +1,138 @@
+# CV Optimizer
+
+Tailors a master CV to a specific job posting, and shows its work.
+
+The point is not to generate a CV. It is to make a *small, defensible* change to
+an existing one and leave a record of exactly what changed and why, so the person
+sending it can check it in thirty seconds and defend every line in an interview.
+
+## How it works
+
+The job is split in two, deliberately:
+
+| Claude decides | The script applies |
+|---|---|
+| reads the posting, pulls out what it really asks for | finds the exact wording in the .docx |
+| writes the new wording | rewrites it, keeping the original formatting |
+| explains why each change is honest | renders the PDF and verifies the result |
+
+Claude writes an **edit plan** - a JSON file quoting the exact text to replace,
+the replacement, and the reason. Everything after that is mechanical. The CV that
+gets sent and the change log that explains it come from the same plan, so they
+cannot drift apart.
+
+```
+python optimize.py --plan work/acme.json
+```
+
+Produces one folder per application:
+
+```
+applications/acme-analytics-senior-data-analyst-2026-11-27/
+    Name - CV.pdf     the tailored CV
+    changes.txt       every edit: old line, new line, why
+    job.md            structured record of the posting
+```
+
+## What a plan looks like
+
+Illustrative - the text quoted must match the master CV exactly:
+
+```json
+{
+  "job": {
+    "company": "Acme Analytics",
+    "role": "Senior Data Analyst",
+    "url": "https://...",
+    "company_domains": ["acme.greenhouse.io"],
+    "emphasis": ["reporting pipelines", "automation"],
+    "gaps": ["dbt"]
+  },
+  "edits": [
+    {
+      "where": "Summary",
+      "old": "automating reports and building dashboards",
+      "new": "automating reporting pipelines and building dashboards",
+      "why": "same work, the posting's vocabulary"
+    }
+  ],
+  "moves": [
+    {
+      "where": "bullet order",
+      "move": "Automated recurring reporting",
+      "before": "Monitored cloud consumption",
+      "why": "automation is the posting's first requirement"
+    }
+  ],
+  "not_changed": [
+    {"item": "dbt", "note": "appears 3x in the posting. Not on the CV, not added."}
+  ]
+}
+```
+
+`company_domains` is unused today. It is there so a later step can match replies
+in Gmail to the right application - replies come from `lever.co` or
+`greenhouse.io`, rarely from the company's own domain.
+
+## The rules it enforces
+
+- **Nothing new is claimed.** Edits reframe facts already on the CV in the
+  posting's vocabulary. A requirement the CV genuinely does not meet is listed
+  under NOT CHANGED, not quietly added.
+- **The CV must not grow past its page limit.** Checked against the rendered PDF,
+  not estimated.
+- **Every edit must survive into the PDF.** Text that renders off the page counts
+  as a failure.
+- **Nothing changes that the log does not describe.** The original text plus the
+  planned edits must reproduce the result exactly.
+
+If any check fails, the run exits non-zero and says what is wrong. A CV that was
+silently truncated is worse than no CV.
+
+## Why `repair_gdocs_docx.py` exists
+
+The master CV is written in Google Docs. Its .docx export breaks the layout in
+three ways that are easy to miss:
+
+1. The photo is anchored with square text wrapping, which pushes the name and
+   contact block below it instead of beside it.
+2. Right tab stops are written outside the text area, so the dates in Education
+   and Courses fall off the page and **disappear entirely**.
+3. Some paragraph measurements are written as fractions, which is invalid.
+
+Only the first is visible at a glance. The second was found by converting the
+export to PDF and diffing the extracted text against a known-good reference -
+eight dates were missing. Run the repair on every fresh download:
+
+```
+python repair_gdocs_docx.py downloaded.docx master_cv.docx
+```
+
+## Editing .docx without wrecking it
+
+Two things make this harder than find-and-replace, both handled in
+`cvopt/docx_edit.py`:
+
+- Word splits a sentence across several runs for no visible reason, so the text
+  being replaced rarely sits in one of them. Matches are located in the
+  paragraph's full text and written back into the runs they actually span, which
+  is what preserves a bold label at the front of a bullet.
+- Not every paragraph is a body paragraph. In this CV the name, tagline and
+  contact block live inside a table, so anything walking only
+  `document.paragraphs` silently cannot see them.
+
+## Setup
+
+```
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+LibreOffice is needed for PDF output, poppler (`pdfinfo`, `pdftotext`) for the
+verification checks.
+
+## Not in this repository
+
+Personal data is gitignored: the real CV, and `applications/` - which records
+where its author applied and when. A sample CV so the tool can be run and
+demonstrated is still to be added.
