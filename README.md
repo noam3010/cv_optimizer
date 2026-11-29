@@ -194,3 +194,16 @@ the document text, and are worth knowing about before publishing any .docx:
 
 This export carries no `docProps`, so there is no author metadata - but that is
 a property of Google Docs' exporter, not something to assume of a .docx.
+
+## License
+
+MIT - see [LICENSE](LICENSE). Use it, change it, no warranty.
+
+One caveat, in the spirit of the rest of this file. `sample/sample_cv.docx`
+carries 31 embedded font files, Roboto among them, inherited from the Google
+Docs export. Roboto is licensed Apache-2.0, which asks that its notice travel
+with it. They are kept rather than stripped because the CV references Roboto
+215 times: without them the document renders in a substituted font with
+different metrics, the dates on the right tab stops shift, and the page count
+can change - which would quietly break the one thing the sample exists to
+demonstrate.
