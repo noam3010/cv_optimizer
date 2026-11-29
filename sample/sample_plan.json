@@ -1,0 +1,53 @@
+{
+  "job": {
+    "company": "Helio Freight",
+    "role": "Business Intelligence Analyst",
+    "url": "https://example.com/jobs/helio-freight-bi-analyst",
+    "company_domains": ["helio-freight.greenhouse.io"],
+    "location": "Berlin, Germany (hybrid)",
+    "source": "example posting - this job does not exist",
+    "applied": "2026-11-29",
+    "must_have": ["SQL", "Power BI", "scheduled reporting pipelines"],
+    "nice_to_have": ["Python", "dbt"],
+    "emphasis": ["reporting pipelines", "SQL first", "stakeholder reporting"],
+    "gaps": ["dbt", "Snowflake"],
+    "summary": "Owns the reporting layer for a logistics operation: scheduled pipelines feeding Power BI, plus ad-hoc analysis for operations leads.",
+    "fit_note": "Four years of reporting automation and Power BI line up. No dbt and no Snowflake - not claimed."
+  },
+  "folder": "helio-freight-business-intelligence-analyst-2026-11-29",
+  "output_name": "Dana Keller - CV.pdf",
+  "max_pages": 2,
+  "edits": [
+    {
+      "where": "Summary",
+      "old": "automating reports and building dashboards",
+      "new": "automating reporting pipelines and building dashboards",
+      "why": "Same work, the posting's vocabulary. The posting asks for 'scheduled reporting pipelines' three times; 'reports' understated work that was already pipeline work."
+    },
+    {
+      "where": "Professional Experience - Nordwind Logistics",
+      "old": "Automated recurring Excel reporting tasks using Python",
+      "new": "Automated recurring Excel reporting pipelines using Python",
+      "why": "'tasks' reads as one-off scripting. The work was recurring and scheduled, which is what the role is responsible for."
+    },
+    {
+      "where": "Technical Skills",
+      "old": "Python (pandas, NumPy, matplotlib), SQL, R, Excel",
+      "new": "SQL, Python (pandas, NumPy, matplotlib), R, Excel",
+      "why": "SQL is the posting's first hard requirement. Reordering puts it first on the line a screener reads; nothing is added or removed."
+    }
+  ],
+  "moves": [
+    {
+      "where": "Nordwind Logistics bullet order",
+      "move": "Automated recurring Excel reporting tasks using Python",
+      "before": "Monitored cloud consumption data",
+      "why": "Reporting automation is the posting's first requirement, so it should be the first bullet of the current role."
+    }
+  ],
+  "not_changed": [
+    {"item": "dbt", "note": "Appears 4x in the posting. Not on the CV, not added."},
+    {"item": "Snowflake", "note": "Required. The CV has no warehouse experience beyond SQL; not implied."},
+    {"item": "Team lead experience", "note": "Posting mentions mentoring juniors. Nothing on the CV supports it."}
+  ]
+}

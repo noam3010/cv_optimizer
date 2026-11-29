@@ -34,6 +34,51 @@ applications/acme-analytics-senior-data-analyst-2026-11-27/
     job.md            structured record of the posting
 ```
 
+## Try it without a CV of your own
+
+`sample/` is a complete worked example: a fictional person's CV built on the
+same skeleton as the real one - the header inside a 1x3 table, dates reached by
+a tab stop, sentences split across runs - plus a plan tailoring it to a job that
+does not exist.
+
+```
+python optimize.py --plan sample/sample_plan.json \
+                   --master sample/sample_cv.docx \
+                   --applications sample/output \
+                   --work sample/work
+```
+
+That writes `sample/output/helio-freight-business-intelligence-analyst-2026-11-29/`
+and prints `3 edits, 1 moves, 2 pages`. Both generated folders are gitignored.
+
+The `changes.txt` it produces is the point of the whole tool - three edits and a
+reordering, each with the reason, and an explicit list of what was *not* claimed:
+
+```
+SUMMARY
+  - "automating reports and building dashboards"
+  + "automating reporting pipelines and building dashboards"
+    why: Same work, the posting's vocabulary. The posting asks for
+         'scheduled reporting pipelines' three times; 'reports'
+         understated work that was already pipeline work.
+
+TECHNICAL SKILLS
+  - "Python (pandas, NumPy, matplotlib), SQL, R, Excel"
+  + "SQL, Python (pandas, NumPy, matplotlib), R, Excel"
+    why: SQL is the posting's first hard requirement. Reordering
+         puts it first on the line a screener reads; nothing is
+         added or removed.
+
+NOT CHANGED
+    dbt: Appears 4x in the posting. Not on the CV, not added.
+    Snowflake: Required. The CV has no warehouse experience beyond
+      SQL; not implied.
+    Team lead experience: Posting mentions mentoring juniors.
+      Nothing on the CV supports it.
+
+4 edits . 2 pages . no new claims
+```
+
 ## What a plan looks like
 
 Illustrative - the text quoted must match the master CV exactly:
@@ -134,5 +179,18 @@ verification checks.
 ## Not in this repository
 
 Personal data is gitignored: the real CV, and `applications/` - which records
-where its author applied and when. A sample CV so the tool can be run and
-demonstrated is still to be added.
+where its author applied and when. `sample/` stands in for both, so the tool can
+be run and demonstrated without them.
+
+The sample CV is the real one with every personal string replaced and the photo
+swapped for a placeholder. Three things had to be scrubbed that are invisible in
+the document text, and are worth knowing about before publishing any .docx:
+
+- the `mailto:` **hyperlink target** in `word/_rels/document.xml.rels`, which
+  still held the real address after every visible string had been replaced;
+- `customXML/item1.xml`, where Google Docs stores the **source document's id**
+  and a roundtrip signature, base64-encoded;
+- `word/media/`, the embedded photo.
+
+This export carries no `docProps`, so there is no author metadata - but that is
+a property of Google Docs' exporter, not something to assume of a .docx.
