@@ -6,6 +6,17 @@ The point is not to generate a CV. It is to make a *small, defensible* change to
 an existing one and leave a record of exactly what changed and why, so the person
 sending it can check it in thirty seconds and defend every line in an interview.
 
+## Built with Claude Code
+
+The tool is the point, but so is the way it is built. Claude Code reads the
+posting and writes the plan; a script applies it. Nothing reaches the CV that
+was not written down first - the same discipline the output is trying to
+demonstrate, applied to its own construction.
+
+Postings are read through an MCP browser integration rather than pasted in.
+Matching employer replies back to an application is designed for but not built
+yet: that is what `company_domains` and `reference` are waiting on.
+
 ## How it works
 
 The job is split in two, deliberately:
