@@ -16,7 +16,7 @@ REQUIRED_JOB_FIELDS = ("company", "role", "url")
 JOB_FIELDS = (
     "id", "company", "company_domains", "role", "seniority", "location",
     "industry", "source", "url", "must_have", "nice_to_have", "emphasis",
-    "gaps", "applied", "outcome", "outcome_date", "last_contact",
+    "gaps", "applied", "reference", "outcome", "outcome_date", "last_contact",
     "follow_up_due", "summary", "fit_note",
 )
 LIST_FIELDS = ("company_domains", "must_have", "nice_to_have", "emphasis", "gaps")
@@ -54,7 +54,7 @@ def load(path):
         value = job.setdefault(field, [])
         if not isinstance(value, list):
             raise PlanError(f"job.{field} must be a list")
-    for field in ("outcome_date", "last_contact", "summary", "fit_note"):
+    for field in ("reference", "outcome_date", "last_contact", "summary", "fit_note"):
         job.setdefault(field, "")
 
     job.setdefault("id", f"{job['applied']}-{slug(job['company'])}-{slug(job['role'])}")
