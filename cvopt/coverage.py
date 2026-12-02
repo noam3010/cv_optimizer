@@ -17,9 +17,11 @@ import re
 # Words a posting uses to sound demanding. They carry no requirement, and
 # leaving them in would bury the terms that do.
 FLUFF = {
-    "a", "able", "about", "across", "advanced", "advantage", "advantageous",
-    "all", "an", "and", "any", "are", "as", "at", "be", "both", "but", "by",
-    "can", "clear", "demonstrated", "deep", "detail", "excellent", "experience",
+    "a", "ability", "able", "about", "accurately", "across", "advanced",
+    "advantage", "advantageous", "against", "all", "an", "and", "any", "are",
+    "as", "assess", "at", "be", "both", "but", "by", "can", "clear",
+    "comfortable", "core", "demonstrated", "deep", "detail", "effectively",
+    "excellent", "experience",
     "experienced", "first", "for", "from", "good", "great", "growing", "hands",
     "have",
     "high", "highly", "in", "including", "into", "is", "it", "its", "knowledge",
@@ -40,11 +42,36 @@ SUFFIXES = ("ations", "ation", "ions", "ing", "ies", "ion", "ity", "ally",
 MIN_STEM = 4
 
 
+# Doubled-consonant and -our spellings cannot be handled by a rule: -lling
+# would rewrite selling and falling, and -our would rewrite four and your. The
+# ones that actually turn up in analytics postings are listed instead. labelling
+# and modelling matter most - a posting can spell either way and this tool is
+# read by postings about labeling and models.
+SPELLINGS = {
+    "labelling": "labeling", "labelled": "labeled",
+    "modelling": "modeling", "modelled": "modeled",
+    "behaviour": "behavior", "behavioural": "behavioral",
+    "catalogue": "catalog", "programme": "program",
+    "centre": "center", "licence": "license",
+    "colour": "color", "favour": "favor", "rigour": "rigor",
+}
+
+
 def _british_to_american(text):
-    """-ise and -isation are the same requirement as -ize and -ization."""
+    """British and American spellings are the same requirement.
+
+    -yse matters as much as -ise: a posting asking for "analysing data"
+    against a CV saying "analyzing" reported the word missing, because the
+    two stem to analys and analyz and never meet.
+    """
+    for british, american in SPELLINGS.items():
+        text = re.sub(rf"\b{british}\b", american, text)
     text = re.sub(r"isation\b", "ization", text)
     text = re.sub(r"ise\b", "ize", text)
-    return re.sub(r"ising\b", "izing", text)
+    text = re.sub(r"ising\b", "izing", text)
+    text = re.sub(r"yse\b", "yze", text)
+    text = re.sub(r"ysing\b", "yzing", text)
+    return re.sub(r"ysed\b", "yzed", text)
 
 
 def _stem(word):
