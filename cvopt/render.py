@@ -7,6 +7,11 @@ import tempfile
 from pathlib import Path
 
 
+def normalise(text):
+    """Collapse whitespace, so a check survives the line breaks a PDF adds."""
+    return re.sub(r"\s+", " ", text.replace("\u200b", "")).strip()
+
+
 class RenderError(Exception):
     pass
 

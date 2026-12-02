@@ -10,7 +10,6 @@ silently truncated is worse than no CV.
 """
 
 import argparse
-import re
 import shutil
 import sys
 from pathlib import Path
@@ -21,11 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from cvopt import outputs, plan as planlib
 from cvopt.docx_edit import EditError, document_text, find_one, move_before, replace_text
-from cvopt.render import RenderError, page_count, text_of, to_pdf
-
-
-def normalise(text):
-    return re.sub(r"\s+", " ", text.replace("​", "")).strip()
+from cvopt.render import RenderError, normalise, page_count, text_of, to_pdf
 
 
 def apply_plan(document, plan):
