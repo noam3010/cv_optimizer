@@ -10,7 +10,14 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 
-OUTCOMES = ("pending", "no_reply", "rejected", "screening", "interview", "offer", "withdrawn")
+# not_sent is a real state and not a failure: a CV and a change log are worth
+# keeping for an application that was prepared and then decided against, and
+# the folder is the record of that decision. It was being written into job.md
+# by hand because the loader rejected it, which is how a false applied date
+# got into one of those folders.
+NOT_SENT = "not_sent"
+OUTCOMES = ("pending", "no_reply", "rejected", "screening", "interview",
+            "offer", "withdrawn", NOT_SENT)
 
 REQUIRED_JOB_FIELDS = ("company", "role", "url")
 JOB_FIELDS = (
@@ -46,10 +53,27 @@ def load(path):
         if not job.get(field):
             raise PlanError(f"job.{field} is required")
 
-    job.setdefault("applied", date.today().isoformat())
     job.setdefault("outcome", "pending")
     if job["outcome"] not in OUTCOMES:
         raise PlanError(f"job.outcome must be one of {', '.join(OUTCOMES)}")
+
+    # `applied` is the date the application was sent, so it stays empty until
+    # it is sent and is never filled in on the way there. Everything that only
+    # needs a date to name a thing uses `prepared` instead.
+    if not job.get("applied") and job["outcome"] != NOT_SENT:
+        job["applied"] = date.today().isoformat()
+    job.setdefault("applied", "")
+
+    applied_date = None
+    if job["applied"]:
+        # setdefault leaves an empty string in place, and an empty date reached
+        # date.fromisoformat as a traceback rather than as a rejected plan.
+        try:
+            applied_date = date.fromisoformat(job["applied"])
+        except (TypeError, ValueError) as exc:
+            raise PlanError(f"job.applied must be a date like 2026-12-02, "
+                            f"not {job['applied']!r}") from exc
+    prepared = job["applied"] or date.today().isoformat()
     for field in LIST_FIELDS:
         value = job.setdefault(field, [])
         if not isinstance(value, list):
@@ -57,10 +81,16 @@ def load(path):
     for field in ("reference", "outcome_date", "last_contact", "summary", "fit_note"):
         job.setdefault(field, "")
 
-    job.setdefault("id", f"{job['applied']}-{slug(job['company'])}-{slug(job['role'])}")
+    if job["outcome"] == NOT_SENT and not job["outcome_date"]:
+        job["outcome_date"] = prepared
+
+    job.setdefault("id", f"{prepared}-{slug(job['company'])}-{slug(job['role'])}")
+    # Nothing was sent, so there is nobody to follow up with.
     if not job.get("follow_up_due"):
-        applied = date.fromisoformat(job["applied"])
-        job["follow_up_due"] = (applied + timedelta(days=FOLLOW_UP_DAYS)).isoformat()
+        job["follow_up_due"] = (
+            (applied_date + timedelta(days=FOLLOW_UP_DAYS)).isoformat()
+            if applied_date else ""
+        )
 
     edits = raw.setdefault("edits", [])
     for n, edit in enumerate(edits, 1):
@@ -81,5 +111,5 @@ def load(path):
     raw.setdefault("not_changed", [])
     raw.setdefault("max_pages", 2)
     raw.setdefault("output_name", "CV.pdf")
-    raw.setdefault("folder", f"{slug(job['company'])}-{slug(job['role'])}-{job['applied']}")
+    raw.setdefault("folder", f"{slug(job['company'])}-{slug(job['role'])}-{prepared}")
     return raw
