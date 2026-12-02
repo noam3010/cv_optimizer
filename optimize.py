@@ -10,6 +10,7 @@ silently truncated is worse than no CV.
 """
 
 import argparse
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -18,7 +19,7 @@ from docx import Document
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from cvopt import outputs, plan as planlib
+from cvopt import coverage, outputs, plan as planlib
 from cvopt.docx_edit import EditError, document_text, find_one, move_before, replace_text
 from cvopt.render import RenderError, normalise, page_count, text_of, to_pdf
 
@@ -131,11 +132,22 @@ def main(argv=None):
     outputs.write(folder / "changes.txt", outputs.changes_txt(plan, pages))
     outputs.write(folder / "job.md", outputs.job_md(job))
 
+    # Advisory only, and deliberately outside `problems`: whether the CV
+    # answers the posting is a judgement, and a judgement must not decide
+    # whether a file gets written. It lands in work/ because it quotes the
+    # posting back and work/ is not committed.
+    screen = coverage.report(job, rendered, plan["output_name"])
+    screen_path = work / f"{plan['folder']}.coverage.json"
+    screen_path.write_text(json.dumps(screen, indent=2, ensure_ascii=False) + "\n",
+                           encoding="utf8")
+
     print(f"{job['company']} - {job['role']}")
     print(f"  {final_pdf}  ({pages} pages)")
     print(f"  {folder / 'changes.txt'}")
     print(f"  {folder / 'job.md'}")
     print(f"  {tailored_docx}  (editable, kept out of the application folder)")
+    note = coverage.summary(screen)
+    print(f"  {screen_path}" + (f"  ({note})" if note else "  (nothing checked)"))
 
     if problems:
         sys.stdout.flush()  # keep the problem list below the file list
