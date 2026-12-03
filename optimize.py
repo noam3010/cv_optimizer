@@ -7,6 +7,10 @@ Claude writes the plan after reading the posting. This script applies it and
 checks the result: every edit must land, and the PDF must not grow past the
 page limit. If a check fails it says so and exits non-zero - a CV that was
 silently truncated is worse than no CV.
+
+Once an application has been sent, --record-only rewrites its job.md and
+changes.txt from the plan and leaves the PDF alone, so an outcome can be
+recorded without rebuilding the document that was already sent.
 """
 
 import argparse
@@ -54,6 +58,38 @@ def apply_plan(document, plan):
     return applied
 
 
+def record_only(plan, job, folder):
+    """Rewrite the record from the plan, without touching the sent CV.
+
+    A sent application is a record of what was sent, so rebuilding its PDF
+    would be wrong: the master may have moved on since, and the folder would
+    then hold a document that was never sent. But the plan is still the single
+    source of the record, so the way to correct `applied` or `outcome` is to
+    regenerate the two text files from it and leave the PDF where it is.
+    """
+    final_pdf = folder / plan["output_name"]
+    if not final_pdf.exists():
+        sys.exit(f"nothing to record: {final_pdf} does not exist.\n"
+                 "Build the application first, without --record-only.")
+
+    before = final_pdf.stat()
+    pages = page_count(final_pdf)
+    outputs.write(folder / "changes.txt", outputs.changes_txt(plan, pages))
+    outputs.write(folder / "job.md", outputs.job_md(job))
+
+    after = final_pdf.stat()
+    if (before.st_size, before.st_mtime) != (after.st_size, after.st_mtime):
+        sys.exit(f"the PDF changed during a record-only run: {final_pdf}")
+
+    print(f"{job['company']} - {job['role']}")
+    print(f"  {folder / 'job.md'}  (rewritten)")
+    print(f"  {folder / 'changes.txt'}  (rewritten)")
+    print(f"  {final_pdf}  ({pages} pages, untouched)")
+    print(f"\nRecord only. applied: {job['applied'] or '-'}, "
+          f"outcome: {job['outcome']}. The CV was not rebuilt.")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -61,13 +97,19 @@ def main(argv=None):
     parser.add_argument("--master", default="private/master_cv.docx")
     parser.add_argument("--applications", default="applications")
     parser.add_argument("--work", default="work")
+    parser.add_argument("--record-only", action="store_true",
+                        help="rewrite job.md and changes.txt from the plan and "
+                             "leave the PDF alone - for recording that an "
+                             "application was sent, or how it turned out")
     args = parser.parse_args(argv)
 
     root = Path(__file__).resolve().parent
     master = Path(args.master)
     if not master.is_absolute():
         master = root / master
-    if not master.exists():
+    # --record-only never opens the master, and must keep working if it has
+    # moved or changed since the application went out.
+    if not args.record_only and not master.exists():
         sys.exit(f"master CV not found: {master}")
 
     try:
@@ -84,6 +126,9 @@ def main(argv=None):
     if not work.is_absolute():
         work = root / work
     work.mkdir(parents=True, exist_ok=True)
+
+    if args.record_only:
+        return record_only(plan, job, folder)
 
     document = Document(str(master))
     before = document_text(document)

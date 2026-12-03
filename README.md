@@ -45,6 +45,24 @@ applications/acme-analytics-senior-data-analyst-2026-11-27/
     job.md            structured record of the posting
 ```
 
+## Recording an application after it was sent
+
+Once a CV has gone out, its folder is a record of what was sent, so rebuilding
+it would be wrong - the master moves on, and the folder would end up holding a
+document nobody ever received. But `applied` and `outcome` still need to change
+as the application progresses, and hand-editing `job.md` is how a false
+`applied` date got in once: the file is generated, so anything typed into it is
+erased by the next build.
+
+`--record-only` closes that gap. It rewrites `job.md` and `changes.txt` from the
+plan, leaves the PDF untouched, and refuses to run at all if the PDF is missing:
+
+```
+python optimize.py --plan work/acme.json --record-only
+```
+
+Edit the plan, not the record. The plan stays the single source of both.
+
 ## Try it without a CV of your own
 
 `sample/` is a complete worked example: a fictional person's CV built on the
