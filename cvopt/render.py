@@ -8,8 +8,17 @@ from pathlib import Path
 
 
 def normalise(text):
-    """Collapse whitespace, so a check survives the line breaks a PDF adds."""
-    return re.sub(r"\s+", " ", text.replace("\u200b", "")).strip()
+    """Collapse whitespace, so a check survives the line breaks a PDF adds.
+
+    A hyphenated word is rejoined first. When a line break lands on the hyphen
+    in "e-commerce", the extracted text holds "e-" and "commerce" on separate
+    lines, and collapsing whitespace alone turns that into "e- commerce" - so
+    an edit that did land is reported missing from the PDF. The hyphen is kept
+    rather than dropped: LibreOffice is not hyphenating these paragraphs, so a
+    hyphen before a break is part of the word, not an artefact of wrapping.
+    """
+    text = re.sub(r"-[ \t]*\n[ \t]*", "-", text.replace("\u200b", ""))
+    return re.sub(r"\s+", " ", text).strip()
 
 
 class RenderError(Exception):
