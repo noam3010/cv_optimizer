@@ -25,7 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from cvopt import coverage, outputs, plan as planlib
 from cvopt.docx_edit import EditError, document_text, find_one, move_before, replace_text
-from cvopt.render import RenderError, normalise, page_count, text_of, to_pdf
+from cvopt.render import (RenderError, layout_warnings, normalise, page_count,
+                          text_of, to_pdf)
 
 
 def apply_plan(document, plan):
@@ -193,6 +194,16 @@ def main(argv=None):
     print(f"  {tailored_docx}  (editable, kept out of the application folder)")
     note = coverage.summary(screen)
     print(f"  {screen_path}" + (f"  ({note})" if note else "  (nothing checked)"))
+
+    # Advisory, like the coverage report and for the same reason: a stranded
+    # word or a split section makes the PDF look careless, but it does not
+    # make the CV wrong, so it must not decide whether the build passes. It is
+    # printed every time because nobody finds these by reading changes.txt.
+    layout = layout_warnings(final_pdf)
+    if layout:
+        print("\nLAYOUT - worth a look before sending:")
+        for warning in layout:
+            print(f"  - {warning}")
 
     if problems:
         sys.stdout.flush()  # keep the problem list below the file list
