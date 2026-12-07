@@ -60,8 +60,14 @@ def load(path):
     # `applied` is the date the application was sent, so it stays empty until
     # it is sent and is never filled in on the way there. Everything that only
     # needs a date to name a thing uses `prepared` instead.
-    if not job.get("applied") and job["outcome"] != NOT_SENT:
-        job["applied"] = date.today().isoformat()
+    #
+    # It used to default to today whenever the outcome was anything but
+    # not_sent, which contradicted the line above and stamped a send date onto
+    # every CV the moment it was built. A folder then claimed a send date for
+    # an application that had never been sent and had no confirmation email
+    # behind it. A date nobody can produce a receipt for is worse than no date,
+    # so there is no default: the date arrives when the sending does, through
+    # the plan and a --record-only rerun.
     job.setdefault("applied", "")
 
     applied_date = None
