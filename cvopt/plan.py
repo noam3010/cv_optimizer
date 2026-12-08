@@ -18,6 +18,9 @@ from pathlib import Path
 NOT_SENT = "not_sent"
 OUTCOMES = ("pending", "no_reply", "rejected", "screening", "interview",
             "offer", "withdrawn", NOT_SENT)
+# Outcomes that end the thread. no_reply is not one of them: silence is a
+# reason to chase, not an answer.
+CLOSED = ("rejected", "withdrawn", NOT_SENT)
 
 REQUIRED_JOB_FIELDS = ("company", "role", "url")
 JOB_FIELDS = (
@@ -91,8 +94,13 @@ def load(path):
         job["outcome_date"] = prepared
 
     job.setdefault("id", f"{prepared}-{slug(job['company'])}-{slug(job['role'])}")
-    # Nothing was sent, so there is nobody to follow up with.
-    if not job.get("follow_up_due"):
+    # Nothing was sent, so there is nobody to follow up with. Nothing is open
+    # either once the answer has arrived: a closed application kept its
+    # follow-up date, so recording a rejection left a chase in the record for a
+    # thread that had already ended.
+    if job["outcome"] in CLOSED:
+        job["follow_up_due"] = ""
+    elif not job.get("follow_up_due"):
         job["follow_up_due"] = (
             (applied_date + timedelta(days=FOLLOW_UP_DAYS)).isoformat()
             if applied_date else ""
