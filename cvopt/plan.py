@@ -16,10 +16,16 @@ from pathlib import Path
 # by hand because the loader rejected it, which is how a false applied date
 # got into one of those folders.
 NOT_SENT = "not_sent"
+# A folder that claims a send nothing corroborates: no receipt, no reply, and
+# nobody who remembers pressing the button. It is not pending, because there
+# may be nothing to wait for, and it is not not_sent, because a real send would
+# be erased by saying so. The honest record is that we do not know, and the
+# date in `applied` is a claim rather than a fact.
+UNCONFIRMED = "unconfirmed"
 OUTCOMES = ("pending", "no_reply", "rejected", "screening", "interview",
-            "offer", "withdrawn", NOT_SENT)
+            "offer", "withdrawn", NOT_SENT, UNCONFIRMED)
 # Outcomes that end the thread. no_reply is not one of them: silence is a
-# reason to chase, not an answer.
+# reason to chase, not an answer. Nor is unconfirmed: it needs resolving.
 CLOSED = ("rejected", "withdrawn", NOT_SENT)
 
 REQUIRED_JOB_FIELDS = ("company", "role", "url")
