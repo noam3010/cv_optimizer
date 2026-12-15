@@ -119,6 +119,8 @@ Illustrative - the text quoted must match the master CV exactly:
     "role": "Senior Data Analyst",
     "url": "https://...",
     "company_domains": ["acme.greenhouse.io"],
+    "portal": "other",
+    "submitted_via": "referral",
     "emphasis": ["reporting pipelines", "automation"],
     "gaps": ["dbt"]
   },
@@ -147,6 +149,27 @@ Illustrative - the text quoted must match the master CV exactly:
 `company_domains` is unused today. It is there so a later step can match replies
 in Gmail to the right application - replies come from `lever.co` or
 `greenhouse.io`, rarely from the company's own domain.
+
+`portal` says **where the application can be tracked**: `pracuj`, `linkedin` or
+`other`. It is not the same question as `source`, which is prose about where the
+posting was *found*. A posting found on a job board but applied for through the
+employer's own form has no row on that board, so it belongs to `other`. The
+daily check uses this to decide which rows to look for in the browser, so a plan
+that omits it falls back to guessing from the `source` prose - and that guess is
+a substring match, which mislabels any plan whose prose merely mentions another
+board, even to rule it out.
+
+`submitted_via` is the separate question of **how the application was actually
+sent**: `linkedin`, `pracuj`, `company_site`, `email`, `referral`, `agency` or
+`unknown`. Nothing reads it yet - it is a record, kept out of the roster display
+on purpose. Keep it to those values so it stays countable later; the nuance
+belongs in the `source` prose.
+
+Write `unknown` rather than inferring. One application looked like it was sent by
+e-mail, because the only message in Gmail was a reply to a recruiter - but the
+recruiter had written from the company's ATS, so it had gone through the ATS and
+the e-mail was the screening round. Guessing from circumstance is exactly what
+the old `portal` label got wrong.
 
 ## The rules it enforces
 

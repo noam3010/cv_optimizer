@@ -31,7 +31,8 @@ CLOSED = ("rejected", "withdrawn", NOT_SENT)
 REQUIRED_JOB_FIELDS = ("company", "role", "url")
 JOB_FIELDS = (
     "id", "company", "company_domains", "role", "seniority", "location",
-    "industry", "source", "url", "must_have", "nice_to_have", "emphasis",
+    "industry", "source", "portal", "submitted_via", "url", "must_have",
+    "nice_to_have", "emphasis",
     "gaps", "applied", "reference", "outcome", "outcome_date", "last_contact",
     "follow_up_due", "summary", "fit_note",
 )
