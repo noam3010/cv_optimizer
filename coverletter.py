@@ -87,6 +87,11 @@ def assemble(blocks, plan):
     if plan.get("hook"):
         parts.append(plan["hook"].strip())
     parts.append(blocks["closer"])
+    # A postscript sits after the sign-off, which is where a Polish employer's
+    # mandatory data-processing clause belongs. Same status as the hook: the
+    # plan supplies it, the checks below see it like any other line.
+    if plan.get("postscript"):
+        parts.append(plan["postscript"].strip())
 
     filled = "\n\n".join(parts)
     return (filled
