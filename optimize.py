@@ -10,7 +10,8 @@ silently truncated is worse than no CV.
 
 Once an application has been sent, --record-only rewrites its job.md and
 changes.txt from the plan and leaves the PDF alone, so an outcome can be
-recorded without rebuilding the document that was already sent.
+recorded without rebuilding the document that was already sent. A rebuild of a
+sent application is refused: the folder has to keep what the employer received.
 """
 
 import argparse
@@ -131,6 +132,22 @@ def main(argv=None):
     if args.record_only:
         return record_only(plan, job, folder)
 
+    # The master moves on after a CV goes out. Rebuilding would leave a folder
+    # holding a document nobody received, under the name of the one they did.
+    if job["applied"] and (folder / plan["output_name"]).exists():
+        sys.exit(f"nothing written. This application was sent on {job['applied']}, "
+                 f"and {folder / plan['output_name']} is the record of it.\n"
+                 "To update its status, run again with --record-only.")
+
+    # Resolved before anything is written, so a wrong path costs nothing.
+    posting = None
+    if plan.get("posting"):
+        posting = Path(plan["posting"])
+        if not posting.is_absolute():
+            posting = root / posting
+        if not posting.is_file() or not posting.read_text(encoding="utf8").strip():
+            sys.exit(f"nothing written. The posting text is missing or empty: {posting}")
+
     document = Document(str(master))
     before = document_text(document)
     try:
@@ -177,6 +194,8 @@ def main(argv=None):
 
     outputs.write(folder / "changes.txt", outputs.changes_txt(plan, pages))
     outputs.write(folder / "job.md", outputs.job_md(job))
+    if posting:
+        outputs.write(folder / "posting.txt", posting.read_text(encoding="utf8"))
 
     # Advisory only, and deliberately outside `problems`: whether the CV
     # answers the posting is a judgement, and a judgement must not decide
@@ -191,6 +210,11 @@ def main(argv=None):
     print(f"  {final_pdf}  ({pages} pages)")
     print(f"  {folder / 'changes.txt'}")
     print(f"  {folder / 'job.md'}")
+    if posting:
+        print(f"  {folder / 'posting.txt'}")
+    else:
+        print("  no posting.txt - the plan has no 'posting', so the ad's own text "
+              "is not saved")
     print(f"  {tailored_docx}  (editable, kept out of the application folder)")
     note = coverage.summary(screen)
     print(f"  {screen_path}" + (f"  ({note})" if note else "  (nothing checked)"))

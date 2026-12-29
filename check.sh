@@ -122,6 +122,86 @@ else
     bad "the editable .docx was kept in work/"
 fi
 
+[ -s "$folder/posting.txt" ] && ok "the posting's own text was kept" \
+                             || bad "the posting's own text was kept"
+
+# The screener reads job.md, so the author's reasoning must not be in it.
+if grep -q '^MY READ$' "$folder/changes.txt" 2>/dev/null \
+   && [ -s "$folder/job.md" ] && ! grep -q 'My read' "$folder/job.md"; then
+    ok "the author's reasoning is in changes.txt, not job.md"
+else
+    bad "the author's reasoning is in changes.txt, not job.md"
+fi
+
+# --- what must be refused --------------------------------------------------
+# Everything above shows that a good plan builds. These show that a bad one
+# does not. Each must exit non-zero AND give its own reason, so that a crash
+# for some other cause cannot pass as a refusal.
+cat > "$TMP/bad_plans.py" <<'PY'
+import copy, json, sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+good = json.loads(Path("sample/sample_plan.json").read_text(encoding="utf8"))
+
+def write(name, change):
+    plan = copy.deepcopy(good)
+    change(plan)
+    (out / f"{name}.json").write_text(json.dumps(plan), encoding="utf8")
+
+def too_long(plan):
+    plan["max_pages"] = 1
+
+def ambiguous(plan):
+    plan["edits"][0].update(old="Python", new="Python 3")
+
+# The second edit rewrites what the first produced, so the first edit's
+# wording never reaches the PDF.
+def invisible(plan):
+    first = plan["edits"][0]
+    plan["edits"].append({**first, "old": first["new"], "new": "building dashboards"})
+
+write("too-long", too_long)
+write("ambiguous", ambiguous)
+write("invisible", invisible)
+PY
+"$PY" "$TMP/bad_plans.py" "$TMP" || bad "the bad plans could not be written"
+
+# Separate folders, so they can run side by side.
+for name in too-long ambiguous invisible; do
+    (
+        "$PY" optimize.py --plan "$TMP/$name.json" --master sample/sample_cv.docx \
+            --applications "$TMP/$name/output" --work "$TMP/$name/work" \
+            > "$TMP/$name.log" 2>&1
+        echo $? > "$TMP/$name.code"
+    ) &
+done
+wait
+
+refused() {  # name, the reason it must give, label
+    if [ "$(cat "$TMP/$1.code" 2>/dev/null)" = "1" ] && grep -q "$2" "$TMP/$1.log"; then
+        ok "$3"
+    else
+        bad "$3"
+        tail -n 4 "$TMP/$1.log" 2>/dev/null | sed 's/^/         /'
+    fi
+}
+refused too-long  "the PDF is 2 pages, limit is 1" "a CV over the page limit is refused"
+refused ambiguous "is ambiguous"                   "an edit matching two places is refused"
+refused invisible "is not visible in the PDF"      "an edit missing from the PDF is refused"
+
+# The sample plan has an `applied` date, so building it again is a rebuild of
+# a sent application.
+pdf="$folder/Dana Keller - CV.pdf"
+sum_before=$(cksum < "$pdf" 2>/dev/null)
+"$PY" optimize.py --plan sample/sample_plan.json --master sample/sample_cv.docx \
+    --applications "$TMP/output" --work "$TMP/work" > "$TMP/resend.log" 2>&1
+echo $? > "$TMP/resend.code"
+refused resend "is the record of it" "rebuilding a sent CV is refused"
+[ -n "$sum_before" ] && [ "$sum_before" = "$(cksum < "$pdf" 2>/dev/null)" ] \
+    && ok "the sent PDF was left untouched" \
+    || bad "the sent PDF was left untouched"
+
 # --- verdict --------------------------------------------------------------
 if [ $fail -eq 0 ]; then
     echo "verify passed: $pass checks"

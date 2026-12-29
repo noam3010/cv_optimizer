@@ -1,4 +1,4 @@
-"""The two files a run leaves behind: changes.txt and job.md."""
+"""The two files a run generates from the plan: changes.txt and job.md."""
 
 import textwrap
 from pathlib import Path
@@ -58,6 +58,14 @@ def changes_txt(plan, pages):
                                  subsequent_indent="      ")
         out.append("")
 
+    # Here and not in job.md: the cv-screen agent reads job.md, and it must not
+    # see the author's reasoning. changes.txt is the file it is told not to open.
+    if job["fit_note"]:
+        out.append("MY READ")
+        out += textwrap.wrap(job["fit_note"], WRAP, initial_indent="    ",
+                             subsequent_indent="    ")
+        out.append("")
+
     count = len(plan["edits"]) + len(plan["moves"])
     out.append(f"{count} edit{'s' if count != 1 else ''} · {pages} pages "
                f"· no new claims")
@@ -80,8 +88,6 @@ def job_md(job):
     body = [f"# {job['company']} - {job['role']}", ""]
     if job["summary"]:
         body += textwrap.wrap(job["summary"], WRAP) + [""]
-    if job["fit_note"]:
-        body += ["## My read", ""] + textwrap.wrap(job["fit_note"], WRAP) + [""]
     return "---\n" + "\n".join(header) + "\n---\n\n" + "\n".join(body)
 
 

@@ -39,7 +39,7 @@ and when) and `work/` (the plans).
 `progress logs/` **is** tracked. A company name, CV text, e-mail address or phone
 number must never appear in one. Write "the employer", "a commerce-operations
 role". A PreToolUse hook blocks `git commit` and `git push` when a staged log
-names a folder in `applications/`; it is narrow by design, so it is a backstop,
+or the commit message names an employer; it can be fooled, so it is a backstop,
 not the rule itself.
 
 Before publishing any .docx, scrub what is invisible in the document text:
@@ -66,7 +66,8 @@ committing any change to the Python code.
 
 Once a CV has gone out, its folder in `applications/` is the record of what was
 received. **Never rebuild it** — the master has moved on, and a rebuild would
-leave a folder holding a document nobody ever got.
+leave a folder holding a document nobody ever got. `optimize.py` refuses once the
+plan has an `applied` date, so record the send as soon as it happens.
 
 To update `applied` or `outcome`, edit the plan and run
 `optimize.py --plan … --record-only`, which rewrites `job.md` and `changes.txt`
@@ -88,6 +89,9 @@ before reporting an application as sent.
 - `old` must match the master CV **exactly**, including the odd run splits and
   spacing. Word splits sentences across runs; `cvopt/docx_edit.py` handles that,
   but the quoted string still has to be right.
+- Save the ad word for word as `work/<name>-posting.txt` and point the plan's
+  top-level `posting` at it. Do it while reading the ad: postings vanish, and
+  `cv-screen` judges the CV against that text.
 - `portal` (`pracuj` | `linkedin` | `other`) says **where the application can be
   tracked**, which is not where the posting was found. Applied through the
   employer's own form? `other`, whatever board it came from. Omitting it makes

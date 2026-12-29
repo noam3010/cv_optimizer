@@ -16,19 +16,25 @@ You are given one application folder, for example
 
 Read these, in this order:
 
-1. `<folder>/job.md` - the posting. The front matter holds `must_have`,
-   `nice_to_have`, `emphasis` and `gaps`; the body holds the posting in prose.
-   Read the prose too: the lists are written by hand and miss things.
-2. The PDF in the folder, as text: `pdftotext -layout "<folder>/<name>.pdf" -`.
+1. `<folder>/posting.txt` - the posting in the employer's own words. This is
+   what you screen against.
+2. `<folder>/job.md`, front matter only - `must_have`, `nice_to_have`,
+   `emphasis` and `gaps`. Read it with
+   `awk '/^---$/{n++; next} n==1' "<folder>/job.md"`, not whole: records made
+   before 2026-12-30 carry the author's reasoning under "My read". The lists
+   are written by hand and miss things, so `posting.txt` wins where they differ.
+   If there is no `posting.txt`, say so at the top of your report: you are then
+   screening against the author's lists, not against the posting itself.
+3. The PDF in the folder, as text: `pdftotext -layout "<folder>/<name>.pdf" -`.
    This is roughly what an applicant tracking system parses, so read it rather
    than the .docx.
-3. `<folder name>.coverage.json` - a mechanical pass that already checked
+4. `<folder name>.coverage.json` - a mechanical pass that already checked
    which words of the posting appear in the PDF. Start from it so you spend
    your effort on judgement, not on string searching. It is normally
    `work/<folder name>.coverage.json`, but the work directory is a command
    line option, so find it by name rather than assuming the path. If it is
    absent, say so and screen without it rather than stopping.
-4. `private/source_material.md` - the factual record of what this person has
+5. `private/source_material.md` - the factual record of what this person has
    actually done, including a section of confirmed gaps.
 
 **Do not read `changes.txt`, the plan JSON in `work/`, or any other file in

@@ -43,6 +43,7 @@ applications/acme-analytics-senior-data-analyst-2026-11-27/
     Name - CV.pdf     the tailored CV
     changes.txt       every edit: old line, new line, why
     job.md            structured record of the posting
+    posting.txt       the posting's own text, copied from the plan's `posting`
 ```
 
 ## Recording an application after it was sent
@@ -63,6 +64,9 @@ python optimize.py --plan work/acme.json --record-only
 
 Edit the plan, not the record. The plan stays the single source of both.
 
+Without `--record-only`, a plan with an `applied` date is refused if its PDF
+already exists, so a sent CV cannot be overwritten by accident.
+
 ## Try it without a CV of your own
 
 `sample/` is a complete worked example: a fictional person's CV built on the
@@ -79,6 +83,7 @@ python optimize.py --plan sample/sample_plan.json \
 
 That writes `sample/output/helio-freight-business-intelligence-analyst-2026-11-29/`
 and prints `3 edits, 1 moves, 2 pages`. Both generated folders are gitignored.
+The sample counts as sent, so delete `sample/output/` before running it again.
 
 The `changes.txt` it produces is the point of the whole tool - three edits and a
 reordering, each with the reason, and an explicit list of what was *not* claimed:
@@ -124,6 +129,7 @@ Illustrative - the text quoted must match the master CV exactly:
     "emphasis": ["reporting pipelines", "automation"],
     "gaps": ["dbt"]
   },
+  "posting": "work/acme-posting.txt",
   "edits": [
     {
       "where": "Summary",
@@ -145,6 +151,10 @@ Illustrative - the text quoted must match the master CV exactly:
   ]
 }
 ```
+
+`posting` is the path to a text file holding the ad word for word. It is copied
+into the application folder, because postings disappear and the CV has to be
+screened against what the employer wrote rather than a summary of it.
 
 `company_domains` is unused today. It is there so a later step can match replies
 in Gmail to the right application - replies come from `lever.co` or

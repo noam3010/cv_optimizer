@@ -1,0 +1,20 @@
+Helio Freight - Business Intelligence Analyst
+Berlin, Germany (hybrid)
+
+(An invented posting for an invented company. This job does not exist.)
+
+You will own the reporting layer for our logistics operation: scheduled
+reporting pipelines feeding Power BI, plus ad-hoc analysis for operations leads.
+
+What we need
+- Strong SQL
+- Power BI in daily use
+- Experience running scheduled reporting pipelines
+- Snowflake
+
+Nice to have
+- Python
+- dbt: our models are in dbt, and new dbt work is planned
+- Mentoring junior analysts
+
+You will present findings to stakeholders who do not work with data.

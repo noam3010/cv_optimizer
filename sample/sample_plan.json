@@ -14,6 +14,7 @@
     "summary": "Owns the reporting layer for a logistics operation: scheduled pipelines feeding Power BI, plus ad-hoc analysis for operations leads.",
     "fit_note": "Four years of reporting automation and Power BI line up. No dbt and no Snowflake - not claimed."
   },
+  "posting": "sample/sample_posting.txt",
   "folder": "helio-freight-business-intelligence-analyst-2026-11-29",
   "output_name": "Dana Keller - CV.pdf",
   "max_pages": 2,
