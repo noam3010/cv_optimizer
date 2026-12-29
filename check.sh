@@ -236,6 +236,65 @@ refused resend "is the record of it" "rebuilding a sent CV is refused"
     && ok "the sent PDF was left untouched" \
     || bad "the sent PDF was left untouched"
 
+# --- the cover letter -----------------------------------------------------
+# The company in the second plan is written the formal way, and the letter
+# names it the everyday way, because that is how the mistake looks in real life.
+mkdir -p "$TMP/letters"
+cat > "$TMP/letter_plans.py" <<'PY'
+import json, sys
+from pathlib import Path
+
+tmp = Path(sys.argv[1])
+letter = json.loads(Path("sample/sample_letter.json").read_text(encoding="utf8"))
+(tmp / "work/other.json").write_text(json.dumps(
+    {"job": {"company": "Marlow Bank Polska S.A. (Tidewell Strategic Solutions)"}}), encoding="utf8")
+
+def write(name, **changes):
+    (tmp / "letters" / f"{name}.json").write_text(
+        json.dumps({**letter, **changes}), encoding="utf8")
+
+write("from-plan", hook="I keep a marlow on my desk, and admire Marlow and Tidewell.")
+write("from-list", company="Helio Freight Solutions",
+      hook="I have long admired Nordwind Logistics.")
+write("ordinary", hook="I keep a marlow on my desk.")
+PY
+"$PY" "$TMP/letter_plans.py" "$TMP" || bad "the letter plans could not be written"
+
+letter() {  # name, plan
+    "$PY" coverletter.py --plan "$2" --blocks sample/sample_letter_blocks.md \
+        --applications "$TMP/output" --work "$TMP/work" > "$TMP/$1.log" 2>&1
+    echo $? > "$TMP/$1.code"
+}
+letter from-plan "$TMP/letters/from-plan.json"
+letter from-list "$TMP/letters/from-list.json"
+refused from-plan "names 'Marlow'" "a letter naming a company from another plan is refused"
+refused from-plan "names 'Tidewell'" "a letter naming a company by its short name is refused"
+refused from-list "names 'Nordwind Logistics'" "a letter naming a company on the list is refused"
+grep -q "people just say 'Helio Freight'" "$TMP/from-list.log" \
+    && ok "a long company name gets a shorter one suggested" \
+    || bad "a long company name gets a shorter one suggested"
+[ ! -e "$folder/Cover Letter.pdf" ] && [ ! -e "$folder/cover_letter.txt" ] \
+    && ok "a refused letter leaves nothing in the folder" \
+    || bad "a refused letter leaves nothing in the folder"
+
+# The application counts as sent, but it has no letter yet, so there is
+# nothing to protect and the first one builds.
+letter good "$TMP/letters/ordinary.json"
+if [ "$(cat "$TMP/good.code")" = "0" ] && [ -s "$folder/Cover Letter.pdf" ] \
+   && grep -q "To Helio Freight Hiring Manager" "$folder/cover_letter.txt" 2>/dev/null; then
+    ok "a good letter builds, and an ordinary word is not taken for a company"
+else
+    bad "a good letter builds, and an ordinary word is not taken for a company"
+    tail -n 4 "$TMP/good.log" | sed 's/^/         /'
+fi
+
+sum_before=$(cat "$folder/Cover Letter.pdf" "$folder/cover_letter.txt" 2>/dev/null | cksum)
+letter reletter sample/sample_letter.json
+refused reletter "is the record of it" "rebuilding a sent letter is refused"
+[ "$sum_before" = "$(cat "$folder/Cover Letter.pdf" "$folder/cover_letter.txt" 2>/dev/null | cksum)" ] \
+    && ok "the sent letter was left untouched" \
+    || bad "the sent letter was left untouched"
+
 # --- verdict --------------------------------------------------------------
 if [ $fail -eq 0 ]; then
     echo "verify passed: $pass checks"

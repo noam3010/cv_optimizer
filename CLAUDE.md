@@ -59,8 +59,8 @@ committing any change to the Python code.
 - **Verify by reading the document, not the summary line.** The summary counts
   what the plan asked for, not what landed. Disabling the move loop entirely
   still printed `3 edits, 1 moves, 2 pages`.
-- `coverletter.py` is not covered: its blocks live in `private/`, so there is no
-  public fixture.
+- `coverletter.py` is tested with invented blocks (`sample/sample_letter_blocks.md`).
+  The real ones live in `private/`, so their wording is not covered.
 
 ## A sent application is a record
 
@@ -68,6 +68,8 @@ Once a CV has gone out, its folder in `applications/` is the record of what was
 received. **Never rebuild it** — the master has moved on, and a rebuild would
 leave a folder holding a document nobody ever got. `optimize.py` refuses once the
 plan has an `applied` date, so record the send as soon as it happens.
+`coverletter.py` does the same for the letter, but reads the date from the folder's
+`job.md`, so the letter is locked only after the `--record-only` run below.
 
 To update `applied` or `outcome`, edit the plan and run
 `optimize.py --plan … --record-only`, which rewrites `job.md` and `changes.txt`
@@ -92,6 +94,9 @@ before reporting an application as sent.
 - Save the ad word for word as `work/<name>-posting.txt` and point the plan's
   top-level `posting` at it. Do it while reading the ad: postings vanish, and
   `cv-screen` judges the CV against that text.
+- In a **letter** plan, `company` is the everyday name, not the formal one: "Acme",
+  not "Acme Strategic Solutions". The same goes for the `hook`. A full formal name
+  makes the letter read as machine-written. The CV plan keeps the full name.
 - `portal` (`pracuj` | `linkedin` | `other`) says **where the application can be
   tracked**, which is not where the posting was found. Applied through the
   employer's own form? `other`, whatever board it came from. Omitting it makes

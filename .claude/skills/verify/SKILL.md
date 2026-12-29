@@ -22,7 +22,9 @@ reads the document that came out: the three edits must be present with the old
 wording gone, and the moved bullet must really sit above its target. It then
 tries five things that must be refused: a CV over the page limit, an edit that
 matches two places, an edit missing from the PDF, a change the plan does not
-describe, and a rebuild of a sent CV. It cleans up after itself, so verifying
+describe, and a rebuild of a sent CV. Last, it builds an invented cover letter,
+and checks that one naming another company is refused, and so is a rebuild of a
+sent one. It cleans up after itself, so verifying
 never dirties the tree.
 
 ## If it fails
@@ -33,7 +35,7 @@ genuinely wrong, say so and let the author decide.
 
 ## Not covered
 
-- `coverletter.py`, because its blocks live in `private/`, which is not
-  committed. There is no public fixture to build a letter from.
+- The real cover letter blocks, which live in `private/` and are not committed.
+  `coverletter.py` is checked with the invented ones in `sample/`.
 - Anything in `private/`, `work/` or `applications/` - all gitignored, all
   personal.

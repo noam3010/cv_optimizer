@@ -17,6 +17,9 @@ Writes into the same application folder as the CV:
     Cover Letter.pdf     to attach
     cover_letter.txt     to paste into a web form, which many portals want
                          instead of a file
+
+Once the application has been sent, its letter is not rebuilt: the folder has
+to keep what the employer received.
 """
 
 import argparse
@@ -37,10 +40,22 @@ RIGHT = ">> "   # line prefix in the blocks file: align this line right
 PLACEHOLDER = re.compile(r"\{[a-z_]+\}")
 
 # The companies a letter must not name, unless one of them is the addressee,
-# are read from the blocks file's "do not name" section. They are deliberately
-# not listed here: this repository is public, and which companies were applied
-# to is not. See the same reasoning in .gitignore for `applications/`.
+# come from the CV plans in work/ and from the blocks file's "do not name"
+# section, which adds the ones no plan knows: past employers, older letters.
+# They are deliberately not listed here: this repository is public, and which
+# companies were applied to is not. See the same reasoning in .gitignore for
+# `applications/`.
 DO_NOT_NAME = "do not name"
+
+# A plan holds the formal name, a letter uses the everyday one: "Acme Bank
+# Polska S.A." and "Acme Strategic Solutions" are both written "Acme". These
+# words are dropped from the front and the end, but never the last one left.
+LEGAL_FORM = re.compile(r"\b(?:Sp\. ?z ?o\. ?o\.|S\.A\.|GmbH|Ltd\.?|Inc\.?)(?!\w)")
+LEADING = {"the", "a", "bank", "grupa"}
+TRAILING = {"&", "agriscience", "bank", "business", "center", "company",
+            "consulting", "digital", "energia", "gaz", "global", "group", "holding",
+            "i", "industries", "international", "poland", "polska", "services",
+            "software", "solutions", "strategic", "technologies"}
 
 
 class LetterError(Exception):
@@ -71,6 +86,69 @@ def read_blocks(path):
     if not any(k.startswith("middle:") for k in blocks):
         raise LetterError(f"{path} defines no 'middle: <variant>' block")
     return blocks
+
+
+def names_of(company):
+    """Every name a letter might use for the company in a plan, main one first.
+
+    "Acme Polska S.A. (Bolt, Acme Labs)" gives Acme, Bolt and Acme Labs.
+    """
+    names = []
+    for part in re.split(r"[(),]", LEGAL_FORM.sub("", company)):
+        words = part.split()
+        while len(words) > 1 and words[0].lower() in LEADING:
+            words.pop(0)
+        while len(words) > 1 and words[-1].lower() in TRAILING:
+            words.pop()
+        name = " ".join(words)
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def companies_in_plans(work):
+    """The company of every CV plan in the work folder."""
+    companies = set()
+    for path in sorted(work.glob("*.json")):
+        if path.name.endswith(".coverage.json"):
+            continue
+        try:
+            job = json.loads(path.read_text(encoding="utf8")).get("job")
+        except (json.JSONDecodeError, AttributeError):
+            print(f"warning: {path} could not be read, so its company is not "
+                  "checked for.", file=sys.stderr)
+            continue
+        if isinstance(job, dict) and job.get("company"):
+            companies.add(job["company"])
+    return sorted(companies)
+
+
+def mentions(name, text):
+    """Each place `text` holds `name` as whole words, as written there."""
+    return re.findall(rf"(?<!\w){re.escape(name)}(?!\w)", text, re.IGNORECASE)
+
+
+def others(companies, target):
+    """The names in `companies` that do not belong to the addressee."""
+    result = set()
+    for company in companies:
+        names = names_of(company)
+        # The addressee's own plan: its other names are the addressee too.
+        if names and (mentions(names[0], target) or mentions(target, names[0])):
+            continue
+        result.update(n for n in names
+                      if not mentions(n, target) and not mentions(target, n))
+    return sorted(result)
+
+
+def sent_on(folder):
+    """The date in the folder's job.md on which it was sent, or ""."""
+    record = folder / "job.md"
+    if not record.exists():
+        return ""
+    found = re.search(r'^applied: *"?([^"\n]*)', record.read_text(encoding="utf8"),
+                      re.MULTILINE)
+    return found.group(1).strip() if found else ""
 
 
 def assemble(blocks, plan):
@@ -146,7 +224,8 @@ def check(text, rendered, pages, plan):
 
     # Normalised, because a PDF wraps lines wherever it likes and a raw
     # substring check would fail on a letter that is perfectly correct.
-    haystack = normalise(rendered or text).lower()
+    original = normalise(rendered or text)
+    haystack = original.lower()
     if normalise(plan["company"]).lower() not in haystack:
         problems.append(f"the letter never names {plan['company']}")
     if normalise(plan["role"]).lower() not in haystack:
@@ -157,6 +236,14 @@ def check(text, rendered, pages, plan):
         if other.lower() in target or target in other.lower():
             continue
         if re.search(rf"\b{re.escape(other.lower())}\b", haystack):
+            problems.append(
+                f"names '{other}' - this letter is addressed to {plan['company']}"
+            )
+    for other in plan.get("_other_companies", ()):
+        # Some companies are called after an ordinary word. In lower case it is
+        # the word, unless the company writes itself that way.
+        if any(found == other or found != found.lower()
+               for found in mentions(other, original)):
             problems.append(
                 f"names '{other}' - this letter is addressed to {plan['company']}"
             )
@@ -205,16 +292,36 @@ def main(argv=None):
     # Lines of prose in that section are skipped: only short, single-line
     # entries count as company names.
     plan["_do_not_name"] = [g for g in guard if len(g) < 40 and not g.endswith(".")]
-    if not plan["_do_not_name"]:
-        print("warning: no 'do not name' list in the blocks file - the check for "
-              "another employer's name is not running.", file=sys.stderr)
 
     folder = rooted(args.applications) / plan["folder"]
     if not folder.exists():
         sys.exit(f"nothing written. no application folder at {folder}\n"
                  "Build the CV for this application first, so both land together.")
+    final_pdf = folder / plan["output_name"]
+    final_txt = folder / "cover_letter.txt"
+    sent = sent_on(folder)
+    if sent and (final_pdf.exists() or final_txt.exists()):
+        sys.exit(f"nothing written. This application was sent on {sent}, and the "
+                 f"letter in {folder} is the record of it.")
+
+    # Advisory: a full formal name reads as machine-written, but which short
+    # name is right is a judgement ("Deutsche Bank" is not "Deutsche").
+    short = names_of(plan["company"])[0]
+    if short != plan["company"]:
+        print(f"note: the letter says '{plan['company']}'. If people just say "
+              f"'{short}', use that as the plan's company.")
+
     work = rooted(args.work)
     work.mkdir(parents=True, exist_ok=True)
+
+    listed = {name.lower() for name in plan["_do_not_name"]}
+    plan["_other_companies"] = [
+        name for name in others(companies_in_plans(work), plan["company"])
+        if name.lower() not in listed]
+    checked = plan["_do_not_name"] + plan["_other_companies"]
+    if not checked:
+        print("warning: no CV plans and no 'do not name' list - the check for "
+              "another employer's name is not running.", file=sys.stderr)
 
     docx_path = work / f"{plan['folder']}-cover-letter.docx"
     build_docx(text, docx_path)
@@ -237,17 +344,17 @@ def main(argv=None):
         docx_path.unlink(missing_ok=True)
         sys.exit("letter rejected, nothing written:\n  - " + "\n  - ".join(problems))
 
-    final_pdf = folder / plan["output_name"]
     staged_pdf.replace(final_pdf)
 
     # The .txt exists because many portals want the letter pasted into a box,
     # not attached. Same words as the PDF, from the same assembly.
-    (folder / "cover_letter.txt").write_text(readable + "\n", encoding="utf8")
+    final_txt.write_text(readable + "\n", encoding="utf8")
 
     print(f"{plan['company']} - {plan['role']}  [{plan['variant']}]")
     print(f"  {final_pdf}  ({pages} page{'s' if pages != 1 else ''})")
-    print(f"  {folder / 'cover_letter.txt'}  (paste-ready)")
-    print(f"\nNames {plan['company']} and no other employer. Read it before sending.")
+    print(f"  {final_txt}  (paste-ready)")
+    print(f"\nNames {plan['company']} and no other company on the list of "
+          f"{len(checked)}. Read it before sending.")
     return 0
 
 
