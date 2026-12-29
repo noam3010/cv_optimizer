@@ -164,6 +164,9 @@ def invisible(plan):
 write("too-long", too_long)
 write("ambiguous", ambiguous)
 write("invisible", invisible)
+
+# A good plan, for the probe below: the guard compares differently without moves.
+write("stray-no-moves", lambda plan: plan.update(moves=[]))
 PY
 "$PY" "$TMP/bad_plans.py" "$TMP" || bad "the bad plans could not be written"
 
@@ -171,6 +174,35 @@ PY
 for name in too-long ambiguous invisible; do
     (
         "$PY" optimize.py --plan "$TMP/$name.json" --master sample/sample_cv.docx \
+            --applications "$TMP/$name/output" --work "$TMP/$name/work" \
+            > "$TMP/$name.log" 2>&1
+        echo $? > "$TMP/$name.code"
+    ) &
+done
+
+# No bad plan here: the fault is a change the plan never asked for. The probe
+# runs the real optimize.py, but rewords one more line after the plan is applied.
+cat > "$TMP/stray_probe.py" <<'PY'
+import sys
+import optimize
+from cvopt.docx_edit import find_one, replace_text
+
+apply_plan = optimize.apply_plan
+
+def apply_plan_and_stray(document, plan):
+    applied = apply_plan(document, plan)
+    old = "Monitored cloud consumption data"
+    replace_text(find_one(document, old), old, "Managed cloud consumption data")
+    return applied
+
+optimize.apply_plan = apply_plan_and_stray
+sys.exit(optimize.main())
+PY
+cp sample/sample_plan.json "$TMP/stray-moves.json"
+for name in stray-moves stray-no-moves; do
+    (
+        PYTHONPATH=. "$PY" "$TMP/stray_probe.py" --plan "$TMP/$name.json" \
+            --master sample/sample_cv.docx \
             --applications "$TMP/$name/output" --work "$TMP/$name/work" \
             > "$TMP/$name.log" 2>&1
         echo $? > "$TMP/$name.code"
@@ -189,6 +221,8 @@ refused() {  # name, the reason it must give, label
 refused too-long  "the PDF is 2 pages, limit is 1" "a CV over the page limit is refused"
 refused ambiguous "is ambiguous"                   "an edit matching two places is refused"
 refused invisible "is not visible in the PDF"      "an edit missing from the PDF is refused"
+refused stray-moves    "changed in ways the plan does not describe" "an unplanned change is refused (plan with moves)"
+refused stray-no-moves "changed in ways the plan does not describe" "an unplanned change is refused (plan without moves)"
 
 # The sample plan has an `applied` date, so building it again is a rebuild of
 # a sent application.

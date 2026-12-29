@@ -20,9 +20,10 @@ and will stop for permission.
 It builds `sample/` through `optimize.py` into a temporary directory, then
 reads the document that came out: the three edits must be present with the old
 wording gone, and the moved bullet must really sit above its target. It then
-tries four things that must be refused: a CV over the page limit, an edit that
-matches two places, an edit missing from the PDF, and a rebuild of a sent CV. It
-cleans up after itself, so verifying never dirties the tree.
+tries five things that must be refused: a CV over the page limit, an edit that
+matches two places, an edit missing from the PDF, a change the plan does not
+describe, and a rebuild of a sent CV. It cleans up after itself, so verifying
+never dirties the tree.
 
 ## If it fails
 
